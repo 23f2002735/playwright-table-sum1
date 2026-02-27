@@ -1,0 +1,49 @@
+name: Playwright Table Sum
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install --with-deps
+
+      - name: Run table sum 23f2002735@ds.study.iitm.ac.in
+        run: |
+          python - << 'EOF'
+          import re
+          from playwright.sync_api import sync_playwright
+
+          seeds = range(35, 45)
+          total = 0
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+
+              for seed in seeds:
+                  url = f"https://sanand0.github.io/tdsdata/js_table/?seed={seed}"
+                  page.goto(url)
+                  page.wait_for_selector("table")
+                  text = page.inner_text("table")
+                  nums = [int(x) for x in re.findall(r"-?\d+", text)]
+                  total += sum(nums)
+
+              browser.close()
+
+          print("TOTAL:", total)
+          EOF
